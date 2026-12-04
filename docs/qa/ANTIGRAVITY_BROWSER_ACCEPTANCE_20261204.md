@@ -1,17 +1,22 @@
-# PR #106 — browser acceptance handoff (2026-12-04)
+# PR #106 — exact-SHA browser acceptance handoff (2026-12-04)
 
-## Current source-of-truth snapshot
+## Verified GitHub state
 
-- PR #106 is still **open / Draft / not merged**.
-- Current PR head observed on 2026-12-04: `a25d466e470e2f9067701227f44ea224a70b10f9`.
-- `main` remains `d689aabb5146c9f45466a4f74f397e664c08fb4f`.
-- PR #98 remains open / Draft / `mergeable=false`; do not merge it.
-- The standalone file on this delivery branch is **not current with PR #106**. Its embedded header says source `c728c0180a9a4e47ff93c953464a4a0cd45015be`, while current PR #106 is `a25d466e470e2f9067701227f44ea224a70b10f9`. Do not use the older HTML as acceptance evidence for the current PR.
-- The standalone builder exists at `tools/build_standalone_html.py` on the current PR head (blob `ac2ef282bafc242f6d1185b5ed058a41cd940eb1`). It embeds JS, CSS and assets into a one-file HTML.
+Checked through the connected GitHub account on 2026-12-04:
 
-## Exact Antigravity execution
+- PR #106: open, Draft, not merged; current head `a25d466e470e2f9067701227f44ea224a70b10f9`.
+- PR #106 head tree: `3367be38e6adb152ee53682d863586eb724af129`.
+- PR #98: open, Draft, `mergeable=false`; do not merge.
+- Repository default branch: `main`. The PR description reports main at `d689aabb5146c9f45466a4f74f397e664c08fb4f`; re-read its current SHA before any integration decision.
+- Current PR #106 builder exists: `tools/build_standalone_html.py`, blob `ac2ef282bafc242f6d1185b5ed058a41cd940eb1`.
+- Current gate test exists: `tests/cave_gate_chokepoint.test.js`, blob `94303f50c3bd96af27a27bf9c72c6da15aff9674`.
+- Current `package.json` blob: `42ea7bd98facb53e6ab89b687cafc800b92870c4`; `npm run check` includes hygiene, authority, Python/JS syntax, all Node tests, and browser suites.
+- The historical standalone artifact at `dist/Graygrow_PR106_20261108_Offline.html` was fetched from GitHub at artifact commit `47ae2f670e22b2a68882850e48805749d6c383a2`; its embedded source header says `034fa16de883f8567cb060b459800e499abbd34b`. It is therefore NOT an acceptance build for current PR head `a25d466e470e2f9067701227f44ea224a70b10f9`. Rebuild from the pinned current PR source; do not test the historical file.
+- No browser acceptance, screenshots, or Save/Continue pass is claimed by this handoff.
 
-Run this in the connected Antigravity workspace with the repository network access and a real Chromium browser. Do not merge or modify `main`.
+## Run in the connected Antigravity workspace
+
+Use a clean workspace with GitHub network access and a real Chromium/Chrome/Edge installation. Do not touch main or merge any PR.
 
 ```bash
 git clone https://github.com/ryoita027-glitch/gray-crown.git
@@ -19,77 +24,76 @@ cd gray-crown
 git fetch origin pull/106/head:refs/remotes/origin/pr-106
 git checkout --detach a25d466e470e2f9067701227f44ea224a70b10f9
 test "$(git rev-parse HEAD)" = "a25d466e470e2f9067701227f44ea224a70b10f9"
+git status --short
 node --version
 npm --version
 python --version
 node --test tests/cave_gate_chokepoint.test.js
 npm run check
-python tools/build_standalone_html.py
 ```
 
-If the PR head has moved since this handoff was written, stop and record the new SHA; do not silently substitute it. Re-read the current PR #106 metadata and repeat all tests against that exact new SHA.
+Record each command's exit code and full output. `npm run check` invokes browser suites too; do not report it as passed if any suite fails, is skipped, or aborts before tests. Do not spend time repeatedly retrying a sandbox/browser socket denial. Preserve the exact error and switch to a machine where Chromium can launch.
 
-## Standalone provenance and integrity
+If the PR head has moved, stop: fetch current PR #106 metadata, pin the new exact SHA, and repeat the complete checks. Never silently use a moving branch name as the tested identity.
 
-After building:
+## Rebuild and prove standalone provenance
 
 ```bash
+python tools/build_standalone_html.py
 git rev-parse HEAD
 sha256sum dist/GrayCrown_起動.html
 python - <<'PY'
 from pathlib import Path
 import re
-p=Path('dist/GrayCrown_起動.html')
-s=p.read_text(encoding='utf-8')
-print('bytes',p.stat().st_size)
-print('script_tags',len(re.findall(r'<script\\b',s,re.I)))
-print('external_script_src',len(re.findall(r'<script[^>]+src=',s,re.I)))
-print('external_stylesheet_href',len(re.findall(r'<link[^>]+href=',s,re.I)))
-print('external_asset_refs',len(re.findall(r'(?<!data:)assets/[\\w./+-]+\\.(?:png|jpe?g|webp|svg|wav|ogg)',s,re.I)))
+p = Path("dist/GrayCrown_起動.html")
+s = p.read_text(encoding="utf-8")
+print("bytes", p.stat().st_size)
+print("inline_scripts", len(re.findall(r"<script\\b", s, re.I)))
+print("external_script_src", len(re.findall(r"<script\\b[^>]*\\bsrc\\s*=", s, re.I)))
+print("external_stylesheet_href", len(re.findall(r"<link\\b[^>]*\\bhref\\s*=", s, re.I)))
+print("external_asset_refs", len(re.findall(r"(?<!data:)assets/[\\w./+-]+\\.(?:png|jpe?g|webp|svg|wav|ogg)", s, re.I)))
+assert len(re.findall(r"<script\\b[^>]*\\bsrc\\s*=", s, re.I)) == 0
+assert len(re.findall(r"<link\\b[^>]*\\bhref\\s*=", s, re.I)) == 0
+assert len(re.findall(r"(?<!data:)assets/[\\w./+-]+\\.(?:png|jpe?g|webp|svg|wav|ogg)", s, re.I)) == 0
 PY
 ```
 
-Record the exact PR SHA, builder blob SHA, HTML SHA-256, byte count, script count, and external-reference counts. If the builder does not produce the expected standalone file or external references remain, stop before browser acceptance.
+Record the exact source SHA, builder blob SHA, HTML SHA-256, byte count, inline script count and external-reference counts. The script above intentionally checks external dependencies; if any remain, stop before browser acceptance. Preserve all original PNGs; do not substitute generated or lower-quality assets.
 
-## Real-browser acceptance
+## Real browser run
 
-Open the freshly generated `dist/GrayCrown_起動.html` in Chromium/Chrome/Edge. Do not test a different build or the stale 2026-11-08 file.
+Serve the generated file over localhost to avoid file-origin storage restrictions:
 
-Controls in the game:
-- Move: arrow keys / WASD
-- Confirm / interact: Enter / Space
-- Menu: M
-- On-screen buttons include New Game, Continue, Save, Load and the mobile action control.
+```bash
+python -m http.server 8765 --directory dist
+```
 
-Capture actual browser screenshots (not Canvas mocks, DOM serialization, or generated evidence images) at:
-1. Title screen.
-2. Ryune village with the four-person party visible at native game scale.
-3. Road transition and first encounter.
-4. Old fort approach with the iron gate closed.
-5. Both levers activated and gate physically traversable.
-6. Boss encounter and victory.
-7. Royal city after the north exit.
-8. Save confirmation, then reload/Continue restoring the same progress.
+Open `http://127.0.0.1:8765/GrayCrown_%E8%B5%B7%E5%8B%95.html` in the actual browser. Use the same generated HTML for all checks. Record browser version, viewport, URL, console errors and HTML SHA-256.
 
-At every checkpoint record the browser URL/file path, viewport, screenshot path, and console errors. Screenshots must be unaltered and tied to the same HTML SHA-256.
+Capture unaltered browser screenshots (not mocked Canvas, DOM snapshots, or generated evidence frames) with these filenames:
 
-## Save/Continue test
+1. `01-title.png` — title screen.
+2. `02-ryune-party.png` — Ryune village, all four party members visible at native game scale.
+3. `03-road-first-encounter.png` — road transition and first encounter.
+4. `04-fort-gate-closed.png` — old fort approach, gate closed.
+5. `05-fort-gate-open.png` — both levers activated; physically cross the gate.
+6. `06-boss-victory.png` — boss encounter and victory.
+7. `07-royal-city.png` — northern exit and royal city.
+8. `08-save-continue.png` — save confirmation and restored progress after browser restart/reopen.
 
-1. Start a new game and progress to a stable checkpoint after the gate/boss sequence (or the earliest reproducible point if progression blocks).
-2. Save using the in-game Save control.
-3. Close and reopen the same standalone HTML in the same browser profile.
-4. Choose Continue/Load and verify map, position, party, story stage, lever switches, boss-defeated state, inventory and schema 23 are restored.
-5. Save again, reload once more, and verify no duplicated rewards, reset gate, lost flags, or repeated one-time events.
-6. If file-origin storage prevents persistence, record the exact browser error and repeat only through a local static HTTP server on localhost; do not weaken the save assertions.
+Controls: arrows/WASD to move; Enter/Space to interact; M for menu. Record exact steps and any blocked checkpoint. Do not fake a screenshot for a state that cannot be reached.
 
-## Required result packet
+## Save / Continue acceptance
 
-Return:
-- Exact tested source SHA and standalone HTML SHA-256.
-- `npm run check` exit code and full summary, including skipped tests.
-- Chromium version, launch method, viewport, and console errors.
-- Eight real screenshots (or exact list of checkpoints blocked).
-- Save/Continue observations and restored state.
-- Defects with reproducible steps.
+1. Start a new game and progress through the gate and boss to the royal-city checkpoint, or record the exact earliest blocker.
+2. Save in-game.
+3. Close the tab/browser and reopen the same localhost URL in the same browser profile.
+4. Choose Continue/Load. Verify map, player position, party, story stage, both lever switches, boss-defeated state, inventory and schema 23.
+5. Save again, restart/reopen, and load a second time. Verify no lost flags, reset gate, duplicate rewards, or repeated one-time events.
+6. Preserve browser console/storage errors. If persistence fails under file://, localhost is the required path; do not weaken assertions.
 
-**Verdict is HOLD / NOT ACCEPTED** until all above evidence exists. Node PASS, Canvas/DOM mocks, build success, or this handoff document alone are not browser acceptance. No merge to `main` and no new duplicate PR.
+## Evidence packet and verdict
+
+Return the exact tested source SHA, HTML SHA-256, build byte count, all test exit codes and skipped counts, browser version/viewport, console errors, the eight real screenshots, Save/Continue restored-state observations, and reproducible defects.
+
+Verdict stays **HOLD / NOT ACCEPTED** until same-SHA Node/check results, real browser interaction, screenshots, and two Save/Continue reloads are evidenced. A successful build, DOM/Canvas mock, Node PASS alone, or this handoff file is not browser acceptance. No main merge, no PR #98 change, and no duplicate gate-fix PR.
