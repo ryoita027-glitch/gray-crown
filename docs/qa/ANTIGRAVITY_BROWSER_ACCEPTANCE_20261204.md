@@ -48,13 +48,13 @@ import re
 p = Path("dist/GrayCrown_起動.html")
 s = p.read_text(encoding="utf-8")
 print("bytes", p.stat().st_size)
-print("inline_scripts", len(re.findall(r"<script\\b", s, re.I)))
-print("external_script_src", len(re.findall(r"<script\\b[^>]*\\bsrc\\s*=", s, re.I)))
-print("external_stylesheet_href", len(re.findall(r"<link\\b[^>]*\\bhref\\s*=", s, re.I)))
-print("external_asset_refs", len(re.findall(r"(?<!data:)assets/[\\w./+-]+\\.(?:png|jpe?g|webp|svg|wav|ogg)", s, re.I)))
-assert len(re.findall(r"<script\\b[^>]*\\bsrc\\s*=", s, re.I)) == 0
-assert len(re.findall(r"<link\\b[^>]*\\bhref\\s*=", s, re.I)) == 0
-assert len(re.findall(r"(?<!data:)assets/[\\w./+-]+\\.(?:png|jpe?g|webp|svg|wav|ogg)", s, re.I)) == 0
+print("inline_scripts", len(re.findall(r"<script\b", s, re.I)))
+print("external_script_src", len(re.findall(r"<script\b[^>]*\bsrc\s*=", s, re.I)))
+print("external_stylesheet_href", len(re.findall(r"<link\b[^>]*\bhref\s*=", s, re.I)))
+print("external_asset_refs", len(re.findall(r"(?<!data:)assets/[\w./+-]+\.(?:png|jpe?g|webp|svg|wav|ogg)", s, re.I)))
+assert len(re.findall(r"<script\b[^>]*\bsrc\s*=", s, re.I)) == 0
+assert len(re.findall(r"<link\b[^>]*\bhref\s*=", s, re.I)) == 0
+assert len(re.findall(r"(?<!data:)assets/[\w./+-]+\.(?:png|jpe?g|webp|svg|wav|ogg)", s, re.I)) == 0
 PY
 ```
 
