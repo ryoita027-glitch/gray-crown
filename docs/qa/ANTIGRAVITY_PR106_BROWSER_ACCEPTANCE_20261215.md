@@ -110,3 +110,8 @@ powershell -ExecutionPolicy Bypass -File .\tools\run_pr106_browser_acceptance.ps
 The runner refuses to proceed if `git rev-parse HEAD` differs from the pinned PR head SHA. It records tool versions, runs `npm run check`, `npm run verify:release`, both release builds, `npm run release:browser-e2e`, and `npm run three-route-browser-test`; it stops on the first non-zero exit and stores logs plus the browser E2E evidence under a timestamped `prototype_artifacts/pr106_acceptance_*` directory. It does not merge, push, or alter approved art.
 
 This runner is a convenience wrapper, not proof that it has been executed. The manual human-controlled route and Save/Continue checkpoints above remain mandatory.
+
+
+## Execution blocker observed on 2026-12-15
+
+The current ChatGPT execution container has `/usr/bin/chromium`, but a headless Chromium smoke launch using a local `data:` page did not complete within 20 seconds and was terminated by the command timeout. A direct `curl` attempt to retrieve the GitHub-hosted HTML failed before transfer with `curl: (6) Could not resolve host: raw.githubusercontent.com`. This separates the two blockers: Chromium launch is timing out in this runtime, while repository-file transfer over the container's network fails at DNS resolution. The GitHub connector can read the repository text, but that does not place the bytes in the browser container. Do not retry the same Chromium command here; use the Antigravity desktop environment and the pinned-SHA runner above. No actual game screenshot or Save/Continue result was produced in this run.
