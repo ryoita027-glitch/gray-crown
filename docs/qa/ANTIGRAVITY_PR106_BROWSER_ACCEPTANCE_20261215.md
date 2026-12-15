@@ -97,3 +97,16 @@ Decision rules:
 - **PASS (play acceptance)** only if the human checkpoints above are completed with screenshots and Save/Continue restores the real game state.
 - Otherwise mark the specific checkpoint **FAIL**, **BLOCKED**, or **NOT TESTED**. A Node PASS, standalone DOM test, source screenshot, GitHub mergeable flag, or old artifact inspection is not play acceptance.
 - Keep PR #106 Draft and do not merge to `main` until the full acceptance evidence has been reviewed.
+
+
+## One-command evidence runner
+
+The QA branch also contains `tools/run_pr106_browser_acceptance.ps1`. From the repository root in PowerShell, run:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tools\run_pr106_browser_acceptance.ps1
+```
+
+The runner refuses to proceed if `git rev-parse HEAD` differs from the pinned PR head SHA. It records tool versions, runs `npm run check`, `npm run verify:release`, both release builds, `npm run release:browser-e2e`, and `npm run three-route-browser-test`; it stops on the first non-zero exit and stores logs plus the browser E2E evidence under a timestamped `prototype_artifacts/pr106_acceptance_*` directory. It does not merge, push, or alter approved art.
+
+This runner is a convenience wrapper, not proof that it has been executed. The manual human-controlled route and Save/Continue checkpoints above remain mandatory.
